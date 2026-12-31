@@ -2,362 +2,305 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>2026-2027 除夜の鐘</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>除夜の鐘シンセサイザー</title>
   <style>
     :root {
-      --bg: #0b0d12;
-      --surface: rgba(20, 24, 33, 0.72);
-      --border: rgba(255, 255, 255, 0.09);
-      --text: #ece9e2;
-      --muted: #8b93a5;
-      --gold: #d4af37;
-      --gold-soft: rgba(212, 175, 55, 0.14);
+      --bg: #070b14;
+      --panel: rgba(11, 20, 42, 0.86);
+      --card: #091224;
+      --border: rgba(212, 175, 55, 0.28);
+      --text: #eef1f7;
+      --muted: #8b96ad;
+      --gold: #f0c95c;
+      --cream: #efe3bd;
+      --cyan: #48d5e8;
       --danger: #e06c75;
     }
 
     * {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
-      user-select: none;
     }
 
     html, body {
       margin: 0;
-      padding: 0;
-      width: 100%;
-      height: 100%;
-      background: radial-gradient(circle at 50% 18%, #191e2b 0%, var(--bg) 68%);
+      min-height: 100%;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 50% 10%, rgba(212, 175, 55, 0.12), transparent 45%),
+        linear-gradient(to right, rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+      background-size: 100% 100%, 48px 48px, 48px 48px;
       color: var(--text);
-      font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
-      overflow-x: hidden;
+      font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic", sans-serif;
     }
 
-    body {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: space-between;
-      padding: max(22px, env(safe-area-inset-top)) 18px max(22px, env(safe-area-inset-bottom));
-      min-height: 100svh;
-    }
-
-    .header {
-      text-align: center;
-      width: 100%;
-      max-width: 420px;
-    }
-
-    .year-label {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 11px;
-      letter-spacing: 0.24em;
-      color: var(--gold);
-      margin-bottom: 6px;
-    }
-
-    .clock {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-variant-numeric: tabular-nums;
-      font-size: 30px;
-      font-weight: 500;
-      letter-spacing: 0.06em;
-      margin: 0;
-    }
-
-    .sub-status {
-      margin-top: 6px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 12px;
-      color: var(--muted);
-      min-height: 18px;
-    }
-
-    .center-area {
+    .wrap {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: max(24px, env(safe-area-inset-top)) 16px max(32px, env(safe-area-inset-bottom));
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 18px;
-      width: 100%;
-      max-width: 420px;
     }
 
-    .bell-stage {
-      position: relative;
-      width: 240px;
-      height: 240px;
-      display: flex;
+    .badge {
+      display: inline-flex;
       align-items: center;
-      justify-content: center;
+      gap: 8px;
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      background: rgba(34, 28, 12, 0.65);
+      color: var(--gold);
+      font-size: 13px;
+      letter-spacing: 0.08em;
     }
 
-    .ring-svg {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      transform: rotate(-90deg);
-    }
-
-    .ring-bg {
-      fill: none;
-      stroke: rgba(255, 255, 255, 0.07);
-      stroke-width: 4;
-    }
-
-    .ring-progress {
-      fill: none;
-      stroke: var(--gold);
-      stroke-width: 4;
-      stroke-linecap: round;
-      stroke-dasharray: 691.15;
-      stroke-dashoffset: 691.15;
-    }
-
-    .bell-btn {
-      position: relative;
-      z-index: 2;
-      width: 186px;
-      height: 186px;
+    .dot {
+      width: 7px;
+      height: 7px;
       border-radius: 50%;
-      border: 1px solid rgba(212, 175, 55, 0.34);
-      background: radial-gradient(circle at 35% 30%, #262b38 0%, #10131a 76%);
-      color: var(--text);
+      background: var(--cyan);
+      box-shadow: 0 0 10px var(--cyan);
+    }
+
+    h1 {
+      margin: 0;
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", Georgia, serif;
+      font-size: clamp(28px, 5vw, 48px);
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--cream);
+      text-align: center;
+    }
+
+    .subtitle {
+      margin: 0;
+      font-size: 13px;
+      color: var(--muted);
+      letter-spacing: 0.06em;
+      text-align: center;
+    }
+
+    .countdown-frame {
+      width: 100%;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 20px;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      cursor: pointer;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      transition: box-shadow 0.25s ease, transform 0.12s ease;
+    }
+
+    .countdown-frame:active {
+      transform: scale(0.99);
+    }
+
+    .countdown-frame.ringing {
+      box-shadow: 0 0 48px rgba(240, 201, 92, 0.35);
+    }
+
+    .unit-card {
+      background: var(--card);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 22px 10px;
+      text-align: center;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      cursor: pointer;
-      box-shadow: 0 14px 42px rgba(0, 0, 0, 0.55), inset 0 0 30px rgba(212, 175, 55, 0.06);
-      transition: transform 0.12s ease, box-shadow 0.35s ease;
+      gap: 8px;
     }
 
-    .bell-btn:active {
-      transform: scale(0.95);
+    .unit-card.sec-card {
+      border-color: rgba(72, 213, 232, 0.42);
     }
 
-    .bell-btn.ringing {
-      box-shadow: 0 0 58px rgba(212, 175, 55, 0.42), inset 0 0 38px rgba(212, 175, 55, 0.24);
-    }
-
-    .count-num {
-      font-size: 56px;
+    .unit-num {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", Georgia, serif;
+      font-size: clamp(32px, 5.4vw, 56px);
       line-height: 1;
-      font-weight: 500;
-      letter-spacing: 0.02em;
+      font-variant-numeric: tabular-nums;
+      color: var(--gold);
     }
 
-    .count-den {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 13px;
+    .unit-card:nth-child(3) .unit-num {
+      color: var(--cream);
+    }
+
+    .unit-card.sec-card .unit-num {
+      color: var(--cyan);
+    }
+
+    .unit-label {
+      font-size: 11px;
+      letter-spacing: 0.22em;
       color: var(--muted);
-      margin-top: 6px;
     }
 
-    .tap-hint {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 11px;
-      color: var(--gold);
-      opacity: 0.85;
-      margin-top: 8px;
-      letter-spacing: 0.08em;
-    }
-
-    .bonno-minimal {
+    .bonno-strip {
+      width: 100%;
       text-align: center;
+      padding: 6px 12px;
       min-height: 52px;
-      padding: 0 12px;
-      transition: opacity 0.35s ease;
     }
 
-    .bonno-minimal.fade {
-      opacity: 0.15;
-    }
-
-    .bonno-tag {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      font-size: 11px;
-      letter-spacing: 0.16em;
+    .bonno-meta {
+      font-size: 12px;
       color: var(--gold);
-      opacity: 0.9;
+      letter-spacing: 0.12em;
       margin-bottom: 4px;
     }
 
-    .bonno-text {
-      font-size: 15px;
-      line-height: 1.55;
+    .bonno-msg {
+      font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif;
+      font-size: clamp(15px, 2.4vw, 19px);
       color: var(--text);
     }
 
-    .panel {
+    .controls {
       width: 100%;
-      max-width: 420px;
-      background: var(--surface);
-      backdrop-filter: blur(10px);
-      border: 1px solid var(--border);
+      background: rgba(11, 20, 42, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 18px;
-      padding: 14px;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: 14px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
     }
 
-    .segment {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 6px;
-      margin-bottom: 10px;
+    .group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .seg-btn {
-      padding: 9px 6px;
+    .seg-btn, .act-btn {
       border-radius: 10px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--muted);
-      font-size: 12px;
-      font-weight: 500;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(9, 18, 36, 0.9);
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 13px;
       cursor: pointer;
     }
 
     .seg-btn.active {
-      background: var(--gold-soft);
       border-color: var(--gold);
-      color: var(--text);
+      background: rgba(240, 201, 92, 0.16);
+      color: var(--gold);
     }
 
-    .meta-line {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      font-size: 12px;
-      color: var(--muted);
-      padding: 6px 2px 12px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-      margin-bottom: 12px;
-    }
-
-    .meta-line strong {
-      color: var(--text);
+    .act-btn.primary {
+      background: var(--gold);
+      color: #0b0f19;
+      border-color: var(--gold);
       font-weight: 600;
-      font-variant-numeric: tabular-nums;
     }
 
-    .end-control {
-      display: flex;
-      align-items: center;
-      gap: 6px;
+    .act-btn.danger {
+      background: rgba(224, 108, 117, 0.16);
+      border-color: rgba(224, 108, 117, 0.45);
+      color: var(--danger);
     }
 
     .time-input {
-      background: rgba(11, 13, 18, 0.7);
-      border: 1px solid var(--border);
+      background: #070d1b;
+      color: var(--text);
+      border: 1px solid rgba(255, 255, 255, 0.14);
       border-radius: 8px;
-      color: var(--text);
-      font-size: 12px;
-      font-weight: 600;
-      padding: 3px 7px;
-      font-family: inherit;
+      padding: 6px 9px;
+      font-size: 13px;
     }
 
-    .actions {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-    }
-
-    .btn {
-      padding: 13px 10px;
-      border-radius: 12px;
-      border: none;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .btn-primary {
-      background: var(--gold);
-      color: #12100a;
-    }
-
-    .btn-secondary {
-      background: rgba(32, 38, 52, 0.9);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-
-    .btn-stop {
-      grid-column: 1 / -1;
-      background: rgba(224, 108, 117, 0.16);
-      color: var(--danger);
-      border: 1px solid rgba(224, 108, 117, 0.4);
-    }
-
-    .footer-note {
-      font-size: 11px;
+    .muted {
       color: var(--muted);
-      text-align: center;
-      margin-top: 10px;
-      line-height: 1.5;
+    }
+
+    @media (max-width: 720px) {
+      .countdown-frame {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        padding: 14px;
+        gap: 10px;
+      }
+      .unit-card {
+        padding: 16px 6px;
+      }
     }
   </style>
 </head>
 <body>
-  <div class="header">
-    <div class="year-label">2026 → 2027 除夜の鐘</div>
-    <p class="clock" id="clock">00:00:00</p>
-    <div class="sub-status" id="status">待機中（画面タップで音を有効化）</div>
-  </div>
-
-  <div class="center-area">
-    <div class="bell-stage">
-      <svg class="ring-svg" viewBox="0 0 240 240">
-        <circle class="ring-bg" cx="120" cy="120" r="110"></circle>
-        <circle class="ring-progress" id="progressRing" cx="120" cy="120" r="110"></circle>
-      </svg>
-      <button class="bell-btn" id="bellBtn" type="button">
-        <span class="count-num" id="countNum">0</span>
-        <span class="count-den">/ 108 回</span>
-        <span class="tap-hint">タップで打鐘</span>
-      </button>
+  <main class="wrap">
+    <div class="badge">
+      <span class="dot"></span>
+      <span>2026 → 2027 大みそか</span>
     </div>
 
-    <div class="bonno-minimal" id="bonnoBox">
-      <div class="bonno-tag" id="bonnoTag">貪・瞋・痴 108</div>
-      <div class="bonno-text" id="bonnoText">むさぼり・いかり・おろかさをひとつずつ手放す</div>
-    </div>
-  </div>
+    <h1>除夜の鐘シンセサイザー</h1>
+    <p class="subtitle" id="subtitle">JST 2027年元旦までリアルタイム計測中 ・ Space / クリックで打鐘</p>
 
-  <div class="panel">
-    <div class="segment" id="intervalSeg">
-      <button class="seg-btn active" data-sec="60" type="button">60秒 (標準)</button>
-      <button class="seg-btn" data-sec="30" type="button">30秒</button>
-      <button class="seg-btn" data-sec="10" type="button">10秒 (確認)</button>
-    </div>
+    <section class="countdown-frame" id="countdownFrame" title="クリックで打鐘">
+      <div class="unit-card">
+        <div class="unit-num" id="days">00</div>
+        <div class="unit-label">DAYS</div>
+      </div>
+      <div class="unit-card">
+        <div class="unit-num" id="hours">00</div>
+        <div class="unit-label">HOURS</div>
+      </div>
+      <div class="unit-card">
+        <div class="unit-num" id="minutes">00</div>
+        <div class="unit-label">MINUTES</div>
+      </div>
+      <div class="unit-card sec-card">
+        <div class="unit-num" id="seconds">00</div>
+        <div class="unit-label">SECONDS</div>
+      </div>
+      <div class="unit-card">
+        <div class="unit-num" id="ms">000</div>
+        <div class="unit-label">MS</div>
+      </div>
+    </section>
 
-    <div class="meta-line">
-      <label class="end-control">
-        <span>終了</span>
-        <input class="time-input" id="endTimeInput" type="time" value="00:00" />
-      </label>
-      <div>第1打 <strong id="startTimeLabel">22:13:00</strong></div>
-    </div>
+    <section class="bonno-strip">
+      <div class="bonno-meta" id="bonnoMeta">打鐘数 0 / 108 ・ 貪・瞋・痴</div>
+      <div class="bonno-msg" id="bonnoMsg">鐘を鳴らすと、108の煩悩がひとつずつ表示されます</div>
+    </section>
 
-    <div class="actions" id="actionArea">
-      <button class="btn btn-primary" id="scheduleBtn" type="button">予約して待機</button>
-      <button class="btn btn-secondary" id="nowBtn" type="button">今すぐ開始</button>
-    </div>
+    <section class="controls">
+      <div class="group" id="intervalGroup">
+        <button class="seg-btn active" data-sec="60" type="button">60秒</button>
+        <button class="seg-btn" data-sec="30" type="button">30秒</button>
+        <button class="seg-btn" data-sec="10" type="button">10秒</button>
+        <label class="muted">終了 <input class="time-input" id="endTime" type="time" value="00:00" /></label>
+        <span class="muted">開始 <strong id="startTimeLabel" style="color:var(--text)">22:13:00</strong></span>
+      </div>
 
-    <div class="footer-note">
-      端末時計を基準に逆算します。本番は充電器につないでご利用ください。
-    </div>
-  </div>
+      <div class="group" id="actionGroup">
+        <button class="act-btn primary" id="scheduleBtn" type="button">予約して待機</button>
+        <button class="act-btn" id="nowBtn" type="button">今すぐ開始</button>
+      </div>
+    </section>
+  </main>
 
   <script>
     const TOTAL = 108;
-    const RING_CIRCUMFERENCE = 2 * Math.PI * 110;
+    const NEW_YEAR_MS = new Date("2027-01-01T00:00:00+09:00").getTime();
 
-    const BONNO_THEMES = [
-      { tag: "貪欲", list: [
+    const THEMES = [
+      { tag: "貪欲", items: [
         "もっとお小遣いや物がほしいと思う心",
         "うまいものをお腹いっぱい食べたい欲",
         "限定品やレア物を独占したい気持ち",
@@ -371,7 +314,7 @@
         "お気に入りのものを手放せない執着",
         "「まだいける」と食べすぎ・買いすぎする欲"
       ]},
-      { tag: "瞋恚", list: [
+      { tag: "瞋恚", items: [
         "思い通りにならないとすぐイラつく心",
         "ちょっとした一言にカチンとくる怒り",
         "自分ばかり損をしている気がする不満",
@@ -385,7 +328,7 @@
         "負けたときに笑って見送れない悔しさ",
         "理不尽にぶつけたくなる八つ当たりの心"
       ]},
-      { tag: "愚痴", list: [
+      { tag: "愚痴", items: [
         "「面倒くさい」で最初の一歩を止める心",
         "現実から目をそらして先延ばしする癖",
         "わかっていても同じ失敗を繰り返す愚かさ",
@@ -401,73 +344,53 @@
       ]}
     ];
 
-    const BONNO_LIST = Array.from({ length: TOTAL }, (_, i) => {
-      const group = BONNO_THEMES[i % 3];
-      const item = group.list[Math.floor(i / 3) % group.list.length];
-      return { tag: `${group.tag}・第${i + 1}打`, text: item };
+    const BONNO = Array.from({ length: TOTAL }, (_, i) => {
+      const g = THEMES[i % 3];
+      return { tag: `${g.tag}・第${i + 1}打`, msg: g.items[Math.floor(i / 3) % g.items.length] };
     });
-    BONNO_LIST[TOTAL - 1] = {
-      tag: "煩悩退散・第108打",
-      text: "むさぼりも怒りも迷いも、ここで一区切り。新しい一年へ。"
-    };
+    BONNO[TOTAL - 1] = { tag: "煩悩退散・第108打", msg: "むさぼりも怒りも迷いも、ここで一区切り。新しい一年へ。" };
 
     let audioCtx = null;
     let wakeLock = null;
     let intervalSec = 60;
     let mode = "idle"; // idle | scheduled | running | done
-    let currentCount = 0;
-    let anchorStartMs = 0;
-    let targetMs = 0;
-    let runningStartMs = 0;
-    let nextStrikeIndex = 1; // 1..108
+    let count = 0;
+    let nextIndex = 1;
+    let anchorStart = 0;
+    let runStart = 0;
 
-    const clockEl = document.getElementById("clock");
-    const statusEl = document.getElementById("status");
-    const countNumEl = document.getElementById("countNum");
-    const bellBtn = document.getElementById("bellBtn");
-    const progressRing = document.getElementById("progressRing");
-    const startTimeLabel = document.getElementById("startTimeLabel");
-    const endTimeInput = document.getElementById("endTimeInput");
-    const actionArea = document.getElementById("actionArea");
-    const intervalSeg = document.getElementById("intervalSeg");
-    const bonnoBox = document.getElementById("bonnoBox");
-    const bonnoTag = document.getElementById("bonnoTag");
-    const bonnoText = document.getElementById("bonnoText");
+    const el = {
+      days: document.getElementById("days"),
+      hours: document.getElementById("hours"),
+      minutes: document.getElementById("minutes"),
+      seconds: document.getElementById("seconds"),
+      ms: document.getElementById("ms"),
+      frame: document.getElementById("countdownFrame"),
+      subtitle: document.getElementById("subtitle"),
+      bonnoMeta: document.getElementById("bonnoMeta"),
+      bonnoMsg: document.getElementById("bonnoMsg"),
+      endTime: document.getElementById("endTime"),
+      startTimeLabel: document.getElementById("startTimeLabel"),
+      intervalGroup: document.getElementById("intervalGroup"),
+      actionGroup: document.getElementById("actionGroup")
+    };
 
     function ensureAudio() {
       if (!audioCtx) {
         const AC = window.AudioContext || window.webkitAudioContext;
         audioCtx = new AC();
       }
-      if (audioCtx.state === "suspended") {
-        audioCtx.resume();
-      }
+      if (audioCtx.state === "suspended") audioCtx.resume();
     }
 
     async function requestWakeLock() {
       if ("wakeLock" in navigator) {
-        try {
-          wakeLock = await navigator.wakeLock.request("screen");
-        } catch (e) {}
+        try { wakeLock = await navigator.wakeLock.request("screen"); } catch (e) {}
       }
     }
 
     function releaseWakeLock() {
-      if (wakeLock) {
-        wakeLock.release().catch(() => {});
-        wakeLock = null;
-      }
-    }
-
-    function computeTargetMs() {
-      const [hh, mm] = (endTimeInput.value || "00:00").split(":").map(Number);
-      const now = new Date();
-      const target = new Date(now);
-      target.setHours(hh, mm, 0, 0);
-      if (target.getTime() <= now.getTime() - 60000) {
-        target.setDate(target.getDate() + 1);
-      }
-      return target.getTime();
+      if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
     }
 
     function playBell() {
@@ -479,153 +402,104 @@
       master.gain.exponentialRampToValueAtTime(0.0008, now + 11.5);
       master.connect(audioCtx.destination);
 
-      const partials = [
-        { freq: 110.0, gain: 0.50, decay: 11.0 },
-        { freq: 111.2, gain: 0.35, decay: 10.5 },
-        { freq: 221.5, gain: 0.28, decay: 8.5 },
-        { freq: 277.8, gain: 0.20, decay: 6.5 },
-        { freq: 382.0, gain: 0.14, decay: 4.5 },
-        { freq: 526.0, gain: 0.10, decay: 3.0 }
-      ];
-
-      partials.forEach((p) => {
+      [
+        [110.0, 0.50, 11.0],
+        [111.2, 0.35, 10.5],
+        [221.5, 0.28, 8.5],
+        [277.8, 0.20, 6.5],
+        [382.0, 0.14, 4.5],
+        [526.0, 0.10, 3.0]
+      ].forEach(([freq, gain, decay]) => {
         const osc = audioCtx.createOscillator();
         const g = audioCtx.createGain();
         osc.type = "sine";
-        osc.frequency.setValueAtTime(p.freq, now);
-        g.gain.setValueAtTime(p.gain, now);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+        osc.frequency.setValueAtTime(freq, now);
+        g.gain.setValueAtTime(gain, now);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + decay);
         osc.connect(g);
         g.connect(master);
         osc.start(now);
-        osc.stop(now + p.decay + 0.2);
+        osc.stop(now + decay + 0.2);
       });
 
-      const noiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.08, audioCtx.sampleRate);
-      const data = noiseBuf.getChannelData(0);
-      for (let i = 0; i < data.length; i++) {
-        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (audioCtx.sampleRate * 0.018));
-      }
-      const noise = audioCtx.createBufferSource();
-      noise.buffer = noiseBuf;
-      const filter = audioCtx.createBiquadFilter();
-      filter.type = "lowpass";
-      filter.frequency.value = 320;
-      const ng = audioCtx.createGain();
-      ng.gain.value = 0.4;
-      noise.connect(filter);
-      filter.connect(ng);
-      ng.connect(audioCtx.destination);
-      noise.start(now);
-
-      bellBtn.classList.remove("ringing");
-      void bellBtn.offsetWidth;
-      bellBtn.classList.add("ringing");
-      setTimeout(() => bellBtn.classList.remove("ringing"), 1200);
+      el.frame.classList.remove("ringing");
+      void el.frame.offsetWidth;
+      el.frame.classList.add("ringing");
+      setTimeout(() => el.frame.classList.remove("ringing"), 1000);
     }
 
-    function showBonno(num) {
-      bonnoBox.classList.add("fade");
-      setTimeout(() => {
-        if (num <= 0) {
-          bonnoTag.textContent = "貪・瞋・痴 108";
-          bonnoText.textContent = "むさぼり・いかり・おろかさをひとつずつ手放す";
-        } else {
-          const entry = BONNO_LIST[(num - 1) % BONNO_LIST.length];
-          bonnoTag.textContent = entry.tag;
-          bonnoText.textContent = entry.text;
-        }
-        bonnoBox.classList.remove("fade");
-      }, 160);
+    function getTargetMs() {
+      const [hh, mm] = (el.endTime.value || "00:00").split(":").map(Number);
+      const now = new Date();
+      const t = new Date(now);
+      t.setHours(hh, mm, 0, 0);
+      if (t.getTime() <= now.getTime() - 60000) t.setDate(t.getDate() + 1);
+      return t.getTime();
     }
 
-    function formatTime(ms) {
+    function fmtClock(ms) {
       const d = new Date(ms);
-      return [d.getHours(), d.getMinutes(), d.getSeconds()]
-        .map((n) => String(n).padStart(2, "0"))
-        .join(":");
-    }
-
-    function formatRemain(ms) {
-      const s = Math.max(0, Math.ceil(ms / 1000));
-      const h = Math.floor(s / 3600);
-      const m = Math.floor((s % 3600) / 60);
-      const sec = s % 60;
-      if (h > 0) return `${h}時間${m}分${sec}秒`;
-      if (m > 0) return `${m}分${sec}秒`;
-      return `${sec}秒`;
+      return [d.getHours(), d.getMinutes(), d.getSeconds()].map((n) => String(n).padStart(2, "0")).join(":");
     }
 
     function updateStartLabel() {
-      const t = computeTargetMs();
-      const startMs = t - (TOTAL - 1) * intervalSec * 1000;
+      const startMs = getTargetMs() - (TOTAL - 1) * intervalSec * 1000;
       const late = Date.now() > startMs;
-      startTimeLabel.textContent = formatTime(startMs) + (late ? " (超過)" : "");
+      el.startTimeLabel.textContent = fmtClock(startMs) + (late ? " (超過)" : "");
     }
 
-    function renderButtons() {
+    function renderActions() {
       if (mode === "idle" || mode === "done") {
-        actionArea.innerHTML = `
-          <button class="btn btn-primary" id="scheduleBtn" type="button">予約して待機</button>
-          <button class="btn btn-secondary" id="nowBtn" type="button">今すぐ開始</button>
+        el.actionGroup.innerHTML = `
+          <button class="act-btn primary" id="scheduleBtn" type="button">予約して待機</button>
+          <button class="act-btn" id="nowBtn" type="button">今すぐ開始</button>
         `;
         document.getElementById("scheduleBtn").addEventListener("click", startScheduled);
         document.getElementById("nowBtn").addEventListener("click", startNow);
       } else {
-        actionArea.innerHTML = `
-          <button class="btn btn-stop" id="stopBtn" type="button">停止してリセット</button>
-        `;
+        el.actionGroup.innerHTML = `<button class="act-btn danger" id="stopBtn" type="button">停止</button>`;
         document.getElementById("stopBtn").addEventListener("click", stopAll);
       }
     }
 
     function strike(num) {
-      currentCount = num;
-      countNumEl.textContent = String(num);
+      count = num;
       playBell();
-      showBonno(num);
+      const item = BONNO[(num - 1) % BONNO.length];
+      el.bonnoMeta.textContent = `打鐘数 ${num} / 108 ・ ${item.tag}`;
+      el.bonnoMsg.textContent = item.msg;
 
       if (num >= TOTAL) {
         mode = "done";
-        progressRing.style.strokeDashoffset = "0";
-        statusEl.textContent = "除夜の鐘 108回 満了";
+        el.subtitle.textContent = "除夜の鐘 108回 満了 ・ あけましておめでとうございます";
         releaseWakeLock();
-        renderButtons();
-        return;
+        renderActions();
       }
-
-      statusEl.textContent = num === TOTAL - 1
-        ? "第107打 — 次が最後の1打です"
-        : `自動打鐘中（${intervalSec}秒間隔）`;
     }
 
     function startScheduled() {
       ensureAudio();
       requestWakeLock();
       const now = Date.now();
-      targetMs = computeTargetMs();
-      anchorStartMs = targetMs - (TOTAL - 1) * intervalSec * 1000;
-
-      if (now > targetMs) {
-        statusEl.textContent = "終了時刻を過ぎています";
+      const target = getTargetMs();
+      anchorStart = target - (TOTAL - 1) * intervalSec * 1000;
+      if (now > target) {
+        el.subtitle.textContent = "終了時刻を過ぎています（「今すぐ開始」が使えます）";
         releaseWakeLock();
         return;
       }
-
       mode = "scheduled";
-      renderButtons();
-
-      if (now < anchorStartMs) {
-        currentCount = 0;
-        nextStrikeIndex = 1;
-        countNumEl.textContent = "0";
-        showBonno(0);
+      renderActions();
+      if (now < anchorStart) {
+        count = 0;
+        nextIndex = 1;
       } else {
-        const passed = Math.min(TOTAL - 1, Math.floor((now - anchorStartMs) / (intervalSec * 1000)) + 1);
-        currentCount = passed;
-        nextStrikeIndex = passed + 1;
-        countNumEl.textContent = String(passed);
-        showBonno(passed);
+        const passed = Math.min(TOTAL - 1, Math.floor((now - anchorStart) / (intervalSec * 1000)) + 1);
+        count = passed;
+        nextIndex = passed + 1;
+        const item = BONNO[(passed - 1) % BONNO.length];
+        el.bonnoMeta.textContent = `打鐘数 ${passed} / 108 ・ ${item.tag}`;
+        el.bonnoMsg.textContent = item.msg;
       }
     }
 
@@ -633,85 +507,97 @@
       ensureAudio();
       requestWakeLock();
       mode = "running";
-      renderButtons();
-      runningStartMs = Date.now();
-      nextStrikeIndex = 2;
+      renderActions();
+      runStart = Date.now();
+      nextIndex = 2;
       strike(1);
     }
 
     function stopAll() {
       mode = "idle";
-      currentCount = 0;
-      nextStrikeIndex = 1;
-      countNumEl.textContent = "0";
-      showBonno(0);
-      progressRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE);
-      statusEl.textContent = "停止しました";
+      count = 0;
+      nextIndex = 1;
+      el.bonnoMeta.textContent = "打鐘数 0 / 108 ・ 貪・瞋・痴";
+      el.bonnoMsg.textContent = "鐘を鳴らすと、108の煩悩がひとつずつ表示されます";
+      el.subtitle.textContent = "JST 2027年元旦までリアルタイム計測中 ・ Space / クリックで打鐘";
       releaseWakeLock();
-      renderButtons();
+      renderActions();
+    }
+
+    function renderCountdown(now) {
+      const target = mode === "idle" || mode === "done" ? NEW_YEAR_MS : getTargetMs();
+      const diff = Math.max(0, target - now);
+      const d = Math.floor(diff / 86400000);
+      const h = Math.floor((diff % 86400000) / 3600000);
+      const m = Math.floor((diff % 3600000) / 60000);
+      const s = Math.floor((diff % 60000) / 1000);
+      const ms = Math.floor(diff % 1000);
+
+      el.days.textContent = String(d).padStart(2, "0");
+      el.hours.textContent = String(h).padStart(2, "0");
+      el.minutes.textContent = String(m).padStart(2, "0");
+      el.seconds.textContent = String(s).padStart(2, "0");
+      el.ms.textContent = String(ms).padStart(3, "0");
     }
 
     function frame() {
       const now = Date.now();
-      clockEl.textContent = formatTime(now);
+      renderCountdown(now);
 
       if (mode === "idle" || mode === "done") {
         updateStartLabel();
       } else if (mode === "scheduled") {
-        const stepMs = intervalSec * 1000;
-        const nextAt = anchorStartMs + (nextStrikeIndex - 1) * stepMs;
+        const nextAt = anchorStart + (nextIndex - 1) * intervalSec * 1000;
         if (now >= nextAt) {
-          strike(nextStrikeIndex);
-          nextStrikeIndex += 1;
+          strike(nextIndex);
+          nextIndex += 1;
         } else {
-          const prevAt = nextAt - stepMs;
-          const ratio = Math.min(1, Math.max(0, (now - prevAt) / stepMs));
-          progressRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
-          statusEl.textContent = currentCount === 0
-            ? `開始まであと ${formatRemain(nextAt - now)}`
-            : `第${nextStrikeIndex}打まであと ${formatRemain(nextAt - now)}`;
+          const remSec = Math.ceil((nextAt - now) / 1000);
+          el.subtitle.textContent = count === 0
+            ? `開始まであと ${remSec} 秒（${intervalSec}秒間隔）`
+            : `第${nextIndex}打まであと ${remSec} 秒（${intervalSec}秒間隔）`;
         }
       } else if (mode === "running") {
-        const stepMs = intervalSec * 1000;
-        const nextAt = runningStartMs + (nextStrikeIndex - 1) * stepMs;
+        const nextAt = runStart + (nextIndex - 1) * intervalSec * 1000;
         if (now >= nextAt) {
-          strike(nextStrikeIndex);
-          nextStrikeIndex += 1;
+          strike(nextIndex);
+          nextIndex += 1;
         } else {
-          const prevAt = nextAt - stepMs;
-          const ratio = Math.min(1, Math.max(0, (now - prevAt) / stepMs));
-          progressRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - ratio));
+          el.subtitle.textContent = `自動打鐘中（${intervalSec}秒間隔・次まであと ${Math.ceil((nextAt - now) / 1000)} 秒）`;
         }
       }
 
       requestAnimationFrame(frame);
     }
 
-    intervalSeg.addEventListener("click", (e) => {
+    el.intervalGroup.addEventListener("click", (e) => {
       const btn = e.target.closest(".seg-btn");
       if (!btn || mode === "scheduled" || mode === "running") return;
-      intervalSeg.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
+      el.intervalGroup.querySelectorAll(".seg-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       intervalSec = Number(btn.dataset.sec);
       updateStartLabel();
     });
 
-    endTimeInput.addEventListener("change", () => {
+    el.endTime.addEventListener("change", () => {
       if (mode === "idle" || mode === "done") updateStartLabel();
     });
 
-    bellBtn.addEventListener("click", () => {
+    el.frame.addEventListener("click", () => {
       ensureAudio();
-      if (mode === "idle" || mode === "done") {
-        const next = currentCount >= TOTAL ? 1 : currentCount + 1;
-        strike(next);
-      } else {
-        playBell();
+      strike(count >= TOTAL ? 1 : count + 1);
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (e.code === "Space" && document.activeElement.tagName !== "INPUT") {
+        e.preventDefault();
+        ensureAudio();
+        strike(count >= TOTAL ? 1 : count + 1);
       }
     });
 
     updateStartLabel();
-    renderButtons();
+    renderActions();
     requestAnimationFrame(frame);
   </script>
 </body>
