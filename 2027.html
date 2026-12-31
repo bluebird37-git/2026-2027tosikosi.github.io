@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>2027年 除夜の鐘シンセサイザー＆予約連動カウントダウン</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- 日本語フォント (Shippori Mincho & Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Shippori+Mincho:wght@500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+            mincho: ['"Shippori Mincho"', 'serif'],
+          },
+          colors: {
+            night: '#060913',
+            temple: '#0c1222',
+            gold: '#f5c451',
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    :root {
+      --bg-night: #060913;
+      --gold: #f5c451;
+    }
+
+    html, body {
+      background-color: var(--bg-night);
+      color: #f4f6fb;
+      font-family: 'Inter', 'Shippori Mincho', sans-serif;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+      min-height: 100%;
+    }
+
+    /* iPhone セーフエリア（ノッチ・ホームバー）対応 */
+    .safe-area {
+      padding-top: max(0.85rem, env(safe-area-inset-top));
+      padding-bottom: max(1.1rem, env(safe-area-inset-bottom));
+      padding-left: max(0.95rem, env(safe-area-inset-left));
+      padding-right: max(0.95rem, env(safe-area-inset-right));
+    }
+
+    /* 静謐な大みそかの夜の境内グラデーション */
+    .night-bg {
+      background-image:
+        radial-gradient(circle at 50% 16%, rgba(245, 196, 81, 0.14), transparent 52%),
+        radial-gradient(circle at 50% 84%, rgba(217, 119, 6, 0.10), transparent 55%),
+        linear-gradient(to bottom, #040710, #0a1020 55%, #040710);
+    }
+
+    /* 鐘の揺れアニメーション */
+    @keyframes bell-shake {
+      0% { transform: scale(1) rotate(0deg); }
+      14% { transform: scale(1.03) rotate(-5.5deg); }
+      32% { transform: scale(1.02) rotate(4.5deg); }
+      52% { transform: scale(1.01) rotate(-2.5deg); }
+      72% { transform: scale(1) rotate(1.2deg); }
+      100% { transform: scale(1) rotate(0deg); }
+    }
+    .animate-bell {
+      animation: bell-shake 1.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* 波紋エフェクト */
+    @keyframes ripple-out {
+      0% { transform: scale(0.86); opacity: 0.85; }
+      100% { transform: scale(1.82); opacity: 0; }
+    }
+    .animate-ripple {
+      animation: ripple-out 1.85s ease-out forwards;
+    }
+
+    /* 108回満了時の黄金の輝き */
+    @keyframes golden-glow {
+      0%, 100% { box-shadow: 0 0 36px rgba(245, 196, 81, 0.32); }
+      50% { box-shadow: 0 0 76px rgba(245, 196, 81, 0.72); }
+    }
+    .completed-glow {
+      animation: golden-glow 3s ease-in-out infinite;
+    }
+
+    .tap-btn:active {
+      transform: scale(0.96);
+    }
+
+    .ring-transition {
+      transition: stroke-dashoffset 0.2s linear;
+    }
+  </style>
+</head>
+<body class="night-bg min-h-screen flex flex-col justify-between relative overflow-x-hidden">
+  <!-- 雪・残り火・年越し花火キャンバス -->
+  <canvas id="bgCanvas" class="pointer-events-none fixed inset-0 z-10 w-full h-full"></canvas>
+
+  <!-- メインコンテナ -->
+  <div class="safe-area relative z-20 mx-auto w-full max-w-md flex-1 flex flex-col justify-between gap-3.5">
+
+    <!-- ヘッダー & 現在時刻(JST) & ミュート -->
+    <header class="flex items-start justify-between gap-2 pt-0.5">
+      <div>
+        <div class="inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-400/10 px-2.5 py-0.5 text-[10px] font-semibold tracking-widest text-amber-300 mb-1">
+          <span class="h-1.5 w-1.5 rounded-full bg-amber-300 animate-pulse"></span>
+          <span>2026 → 2027 大みそか</span>
+        </div>
+        <h1 class="font-mincho text-xl font-extrabold tracking-wider text-amber-100 drop-shadow-[0_0_16px_rgba(245,196,81,0.3)]">
+          除夜の鐘シンセサイザー
+        </h1>
+        <p id="currentTimeJst" class="font-mono text-[11px] text-amber-200/80 mt-0.5">
+          現在時刻 (JST): --:--:--
+        </p>
+      </div>
+
+      <button
+        id="muteBtn"
+        type="button"
+        aria-label="音量ミュート切替"
+        class="tap-btn flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-amber-400/30 bg-temple/80 text-amber-200 backdrop-blur-md transition hover:border-amber-300"
+      >
+        <svg id="iconSoundOn" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+        </svg>
+        <svg id="iconSoundOff" class="hidden h-5 w-5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z" />
+          <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6" />
+        </svg>
+      </button>
+    </header>
+
+    <!-- カウントダウンパネル -->
+    <section
+      aria-label="2027年カウントダウン"
+      class="rounded-3xl border border-amber-400/20 bg-temple/80 p-3.5 shadow-[0_12px_40px_rgba(0,0,0,0.55)] backdrop-blur-md"
+    >
+      <div id="nyBanner" class="hidden flex-col items-center justify-center py-2 text-center">
+        <span class="text-[11px] font-semibold tracking-[0.28em] text-amber-300 mb-0.5">令和九年 · 2027</span>
+        <h2 class="font-mincho text-xl font-extrabold bg-gradient-to-r from-amber-200 via-amber-400 to-yellow-200 bg-clip-text text-transparent">
+          謹賀新年 2027 — 除夜の鐘 108回 満了
+        </h2>
+        <p class="mt-1 text-[11px] text-amber-100/80">新しい一年が清らかな鐘の音とともに始まりました。</p>
+      </div>
+
+      <div id="countdownBox" class="grid grid-cols-4 gap-2 text-center">
+        <div class="rounded-2xl border border-white/10 bg-night/70 py-2 px-1">
+          <div id="cdHours" class="font-mincho text-2xl font-extrabold text-amber-200 tabular-nums">00</div>
+          <div class="text-[10px] tracking-widest text-slate-400">時間</div>
+        </div>
+        <div class="rounded-2xl border border-white/10 bg-night/70 py-2 px-1">
+          <div id="cdMinutes" class="font-mincho text-2xl font-extrabold text-amber-100 tabular-nums">00</div>
+          <div class="text-[10px] tracking-widest text-slate-400">分</div>
+        </div>
+        <div class="rounded-2xl border border-amber-400/30 bg-night/70 py-2 px-1">
+          <div id="cdSeconds" class="font-mincho text-2xl font-extrabold text-amber-300 tabular-nums">00</div>
+          <div class="text-[10px] tracking-widest text-amber-200/70">秒</div>
+        </div>
+        <div class="rounded-2xl border border-amber-400/20 bg-night/70 py-2 px-1">
+          <div id="cdMillis" class="font-mono text-xl leading-8 font-bold text-amber-400/90 tabular-nums">000</div>
+          <div class="text-[10px] tracking-widest text-slate-400">MS</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 中央：大型 梵鐘ボタン & 円形プログレスリング -->
+    <section class="flex flex-col items-center justify-center py-0.5">
+      <div class="mb-2 flex flex-col items-center text-center">
+        <div class="flex items-baseline gap-2">
+          <span class="text-xs text-slate-300 tracking-wider">打鐘回数</span>
+          <span id="strikeCount" class="font-mono text-4xl font-extrabold text-amber-300 tabular-nums">0</span>
+          <span class="text-sm text-slate-400">/ 108</span>
+        </div>
+        <p id="milestoneBanner" class="mt-0.5 min-h-[1.15rem] text-xs font-medium text-amber-200/90 tracking-wide"></p>
+      </div>
+
+      <div class="relative flex items-center justify-center">
+        <!-- 打鐘時の波紋 -->
+        <div id="rippleRing" class="pointer-events-none absolute h-48 w-48 rounded-full border-2 border-amber-300/70 opacity-0"></div>
+
+        <!-- 次打・開始待機までの円形プログレスリング -->
+        <svg class="pointer-events-none absolute h-60 w-60 -rotate-90" viewBox="0 0 260 260">
+          <circle cx="130" cy="130" r="118" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="4" />
+          <circle
+            id="progressRing"
+            class="ring-transition"
+            cx="130" cy="130" r="118"
+            fill="none"
+            stroke="#f5c451"
+            stroke-width="4.5"
+            stroke-linecap="round"
+            stroke-dasharray="741.42"
+            stroke-dashoffset="741.42"
+          />
+        </svg>
+
+        <button
+          id="bellBtn"
+          type="button"
+          aria-label="鐘を撞く"
+          class="tap-btn group relative flex h-48 w-48 flex-col items-center justify-center rounded-full border-2 border-amber-300/45 bg-gradient-to-b from-amber-300/18 via-temple/90 to-night shadow-[0_0_48px_rgba(245,196,81,0.2)] transition focus:outline-none"
+        >
+          <svg id="bellSvg" viewBox="0 0 160 160" class="h-24 w-24 drop-shadow-[0_6px_16px_rgba(245,196,81,0.4)]">
+            <defs>
+              <linearGradient id="bellGold" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stop-color="#fef08a" />
+                <stop offset="48%" stop-color="#d49b27" />
+                <stop offset="100%" stop-color="#5c3b09" />
+              </linearGradient>
+            </defs>
+            <path d="M66 24 C66 12, 94 12, 94 24 L98 36 L62 36 Z" fill="url(#bellGold)" />
+            <path d="M52 36 C46 72, 34 106, 22 126 L138 126 C126 106, 114 72, 108 36 Z" fill="url(#bellGold)" stroke="#fef08a" stroke-opacity="0.45" stroke-width="1.5" />
+            <line x1="48" y1="62" x2="112" y2="62" stroke="#fef08a" stroke-opacity="0.35" stroke-width="1.5" stroke-dasharray="4 4" />
+            <circle cx="105" cy="96" r="8" fill="#fef08a" fill-opacity="0.78" />
+            <rect x="20" y="125" width="120" height="9" rx="4" fill="#9c6b14" />
+          </svg>
+          <span class="font-mincho mt-1 text-base font-extrabold tracking-widest text-amber-200">
+            鐘を撞く
+          </span>
+        </button>
+      </div>
+
+      <!-- 予約待機・次打カウント表示 -->
+      <div class="mt-2.5 text-center">
+        <p id="scheduleInfo" class="text-[11px] font-medium text-amber-300/90"></p>
+        <p id="nextStrikeLabel" class="text-xs font-mono text-slate-300 mt-0.5">
+          タップして手動打鐘、または下で予約開始
+        </p>
+      </div>
+    </section>
+
+    <!-- 予約連動モードコントロール -->
+    <section
+      aria-label="予約連動モード"
+      class="rounded-3xl border border-amber-400/20 bg-temple/85 p-3.5 shadow-[0_12px_36px_rgba(0,0,0,0.5)] backdrop-blur-md space-y-2.5"
+    >
+      <!-- モード選択ボタン -->
+      <div class="grid grid-cols-1 gap-1.5" role="radiogroup" aria-label="打鐘モード選択">
+        <button
+          type="button"
+          data-mode="60"
+          class="mode-btn tap-btn flex items-center justify-between rounded-xl border border-amber-400 bg-amber-400/20 px-3 py-2 text-left transition"
+        >
+          <span class="text-xs font-bold text-amber-200">60秒間隔 (標準)</span>
+          <span class="font-mono text-[10px] text-amber-300/90">22:13:00 開始 → 00:00 満了</span>
+        </button>
+        <button
+          type="button"
+          data-mode="30"
+          class="mode-btn tap-btn flex items-center justify-between rounded-xl border border-white/10 bg-night/70 px-3 py-2 text-left transition hover:border-amber-400/40"
+        >
+          <span class="text-xs font-semibold text-slate-200">30秒間隔</span>
+          <span class="font-mono text-[10px] text-slate-400">23:06:30 開始 → 00:00 満了</span>
+        </button>
+        <button
+          type="button"
+          data-mode="test"
+          class="mode-btn tap-btn flex items-center justify-between rounded-xl border border-white/10 bg-night/70 px-3 py-2 text-left transition hover:border-amber-400/40"
+        >
+          <span class="text-xs font-semibold text-slate-200">今すぐ開始 (手動テスト / 10秒間隔)</span>
+          <span class="font-mono text-[10px] text-slate-400">待機なしですぐ確認</span>
+        </button>
+      </div>
+
+      <!-- 主アクション & リセット -->
+      <div class="flex items-center gap-2 pt-0.5">
+        <button
+          id="primaryActionBtn"
+          type="button"
+          class="tap-btn flex-1 rounded-2xl border border-amber-400/60 bg-gradient-to-r from-amber-500/85 to-yellow-500/85 py-3 text-sm font-extrabold tracking-wide text-slate-950 shadow-[0_4px_20px_rgba(245,196,81,0.3)] transition hover:brightness-110"
+        >
+          予約して待機
+        </button>
+        <button
+          id="resetBtn"
+          type="button"
+          class="tap-btn rounded-2xl border border-white/15 bg-night/80 px-4 py-3 text-xs font-semibold text-slate-300 transition hover:border-amber-400/40 hover:text-amber-200"
+        >
+          リセット
+        </button>
+      </div>
+
+      <!-- 音声・スリープ防止ステータス -->
+      <div class="flex items-center justify-between text-[10px] text-slate-400 px-1">
+        <span id="audioStatus">画面タップで音声有効化</span>
+        <span id="wakeLockStatus">スリープ防止: 待機中</span>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // =========================================================
+    // 1. Web Audio API 梵鐘シンセサイザー (iPhone Safari 対応)
+    // =========================================================
+    class TempleBellSynth {
+      constructor() {
+        this.ctx = null;
+        this.unlocked = false;
+        this.muted = false;
+      }
+
+      unlock() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioCtx();
+          }
+          if (this.ctx.state === 'suspended') {
+            this.ctx.resume().catch(() => {});
+          }
+          if (!this.unlocked) {
+            const buf = this.ctx.createBuffer(1, 1, 22050);
+            const src = this.ctx.createBufferSource();
+            src.buffer = buf;
+            src.connect(this.ctx.destination);
+            src.start(0);
+            this.unlocked = true;
+            const status = document.getElementById('audioStatus');
+            if (status) {
+              status.textContent = '音声エンジン: 準備完了';
+              status.classList.add('text-emerald-300/80');
+            }
+          }
+        } catch (err) {
+          console.warn('Audio unlock error:', err);
+        }
+      }
+
+      strike(baseFreq = 108, decaySec = 7.5) {
+        if (this.muted) return;
+        this.unlock();
+        if (!this.ctx) return;
+
+        try {
+          const now = this.ctx.currentTime;
+          const master = this.ctx.createGain();
+          master.gain.setValueAtTime(0.0001, now);
+          master.gain.linearRampToValueAtTime(0.55, now + 0.015);
+          master.gain.exponentialRampToValueAtTime(0.0006, now + decaySec);
+          master.connect(this.ctx.destination);
+
+          // 撞木の打撃アタックノイズ
+          const noiseLen = Math.floor(this.ctx.sampleRate * 0.12);
+          const noiseBuf = this.ctx.createBuffer(1, noiseLen, this.ctx.sampleRate);
+          const data = noiseBuf.getChannelData(0);
+          for (let i = 0; i < noiseLen; i++) {
+            data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.025));
+          }
+          const noiseSrc = this.ctx.createBufferSource();
+          noiseSrc.buffer = noiseBuf;
+          const bpFilter = this.ctx.createBiquadFilter();
+          bpFilter.type = 'bandpass';
+          bpFilter.frequency.setValueAtTime(baseFreq * 5.2, now);
+          bpFilter.Q.setValueAtTime(2.4, now);
+          const noiseGain = this.ctx.createGain();
+          noiseGain.gain.setValueAtTime(0.35, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          noiseSrc.connect(bpFilter);
+          bpFilter.connect(noiseGain);
+          noiseGain.connect(master);
+          noiseSrc.start(now);
+
+          // 梵鐘の非整数倍音＋低周波のうなり（ゴーン…ワンワン）
+          const partials = [
+            { ratio: 1.000, amp: 0.95, decay: 1.00, beat: 0.52, type: 'sine' },
+            { ratio: 1.008, amp: 0.48, decay: 0.96, beat: 0.68, type: 'sine' },
+            { ratio: 2.000, amp: 0.42, decay: 0.74, beat: 0.92, type: 'triangle' },
+            { ratio: 2.760, amp: 0.28, decay: 0.48, beat: 1.32, type: 'sine' },
+            { ratio: 4.070, amp: 0.16, decay: 0.30, beat: 1.85, type: 'sine' },
+            { ratio: 5.420, amp: 0.08, decay: 0.18, beat: 2.35, type: 'sine' },
+          ];
+
+          partials.forEach((p) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            const lfo = this.ctx.createOscillator();
+            const lfoGain = this.ctx.createGain();
+
+            lfo.type = 'sine';
+            lfo.frequency.setValueAtTime(p.beat, now);
+            lfoGain.gain.setValueAtTime(p.amp * 0.22, now);
+            lfo.connect(lfoGain);
+            lfoGain.connect(gain.gain);
+
+            osc.type = p.type;
+            osc.frequency.setValueAtTime(baseFreq * p.ratio, now);
+            osc.frequency.exponentialRampToValueAtTime(baseFreq * p.ratio * 0.994, now + 0.85);
+
+            const dur = Math.max(1.0, decaySec * p.decay);
+            gain.gain.setValueAtTime(p.amp, now);
+            gain.gain.exponentialRampToValueAtTime(0.0005, now + dur);
+
+            osc.connect(gain);
+            gain.connect(master);
+
+            osc.start(now);
+            lfo.start(now);
+            osc.stop(now + dur + 0.15);
+            lfo.stop(now + dur + 0.15);
+          });
+        } catch (err) {
+          console.warn('Bell strike error:', err);
+        }
+      }
+    }
+
+    const bellSynth = new TempleBellSynth();
+    ['touchstart', 'pointerdown', 'click'].forEach((evt) => {
+      window.addEventListener(evt, () => bellSynth.unlock(), { once: true, passive: true });
+    });
+
+    // ミュートボタン
+    const muteBtn = document.getElementById('muteBtn');
+    const iconSoundOn = document.getElementById('iconSoundOn');
+    const iconSoundOff = document.getElementById('iconSoundOff');
+    muteBtn.addEventListener('click', () => {
+      bellSynth.muted = !bellSynth.muted;
+      iconSoundOn.classList.toggle('hidden', bellSynth.muted);
+      iconSoundOff.classList.toggle('hidden', !bellSynth.muted);
+    });
+
+    // =========================================================
+    // 2. スリープ防止 (Screen Wake Lock API)
+    // =========================================================
+    let wakeLock = null;
+    const wakeLockStatus = document.getElementById('wakeLockStatus');
+
+    async function requestWakeLock() {
+      if (!('wakeLock' in navigator)) {
+        wakeLockStatus.textContent = 'スリープ防止: 非対応端末';
+        return;
+      }
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLockStatus.textContent = 'スリープ防止: ON';
+        wakeLock.addEventListener('release', () => {
+          wakeLockStatus.textContent = 'スリープ防止: OFF';
+        });
+      } catch (err) {
+        wakeLockStatus.textContent = 'スリープ防止: 待機中';
+      }
+    }
+
+    function releaseWakeLock() {
+      if (wakeLock) {
+        wakeLock.release().catch(() => {});
+        wakeLock = null;
+      }
+      wakeLockStatus.textContent = 'スリープ防止: 待機中';
+    }
+
+    // =========================================================
+    // 3. 背景キャンバス（静かな雪・金色の残り火・年越し花火）
+    // =========================================================
+    const canvas = document.getElementById('bgCanvas');
+    const ctx = canvas.getContext('2d');
+    let embers = [];
+    let fireworks = [];
+    let fireworksOn = false;
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      embers = Array.from({ length: 34 }, () => ({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: 1 + Math.random() * 2.1,
+        vy: 0.25 + Math.random() * 0.5,
+        vx: (Math.random() - 0.5) * 0.3,
+        alpha: 0.2 + Math.random() * 0.5,
+        isGold: Math.random() > 0.58,
+      }));
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    function spawnFirework(x, y) {
+      const colors = ['#f5c451', '#fef08a', '#fb923c', '#38bdf8', '#f472b6'];
+      for (let i = 0; i < 38; i++) {
+        const angle = (Math.PI * 2 * i) / 38 + (Math.random() - 0.5) * 0.2;
+        const speed = 1.6 + Math.random() * 4.3;
+        fireworks.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          alpha: 1,
+          decay: 0.013 + Math.random() * 0.014,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          size: 2 + Math.random() * 2.2,
+        });
+      }
+    }
+
+    function launchCelebration() {
+      document.getElementById('countdownBox').classList.add('hidden');
+      const nyBanner = document.getElementById('nyBanner');
+      nyBanner.classList.remove('hidden');
+      nyBanner.classList.add('flex');
+      document.getElementById('bellBtn').classList.add('completed-glow');
+      fireworksOn = true;
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+          spawnFirework(
+            canvas.width * (0.16 + Math.random() * 0.68),
+            canvas.height * (0.14 + Math.random() * 0.36)
+          );
+        }, i * 280);
+      }
+    }
+
+    function animateCanvas() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      embers.forEach((e) => {
+        e.y += e.vy;
+        e.x += e.vx + Math.sin(e.y * 0.015) * 0.2;
+        if (e.y > canvas.height + 10) {
+          e.y = -10;
+          e.x = Math.random() * canvas.width;
+        }
+        ctx.save();
+        ctx.globalAlpha = e.alpha;
+        ctx.fillStyle = e.isGold ? '#f5c451' : '#e2e8f0';
+        ctx.beginPath();
+        ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      });
+
+      if (fireworksOn && Math.random() < 0.045) {
+        spawnFirework(
+          canvas.width * (0.15 + Math.random() * 0.7),
+          canvas.height * (0.12 + Math.random() * 0.35)
+        );
+      }
+
+      fireworks = fireworks.filter((p) => {
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.045;
+        p.vx *= 0.985;
+        p.alpha -= p.decay;
+        if (p.alpha <= 0) return false;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, p.alpha);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+        return true;
+      });
+      requestAnimationFrame(animateCanvas);
+    }
+
+    window.onload = function () {
+      animateCanvas();
+    };
+
+    // =========================================================
+    // 4. 予約連動モード (60秒=22:13:00開始 / 30秒=23:06:30開始 / テスト10秒)
+    // =========================================================
+    const TARGET_2027_MS = new Date('2027-01-01T00:00:00+09:00').getTime();
+    const RING_CIRC = 2 * Math.PI * 118;
+
+    const bellBtn = document.getElementById('bellBtn');
+    const bellSvg = document.getElementById('bellSvg');
+    const rippleRing = document.getElementById('rippleRing');
+    const progressRing = document.getElementById('progressRing');
+    const strikeCountEl = document.getElementById('strikeCount');
+    const milestoneBanner = document.getElementById('milestoneBanner');
+    const scheduleInfo = document.getElementById('scheduleInfo');
+    const nextStrikeLabel = document.getElementById('nextStrikeLabel');
+    const primaryActionBtn = document.getElementById('primaryActionBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const modeBtns = document.querySelectorAll('.mode-btn');
+
+    let selectedMode = '60'; // '60' | '30' | 'test'
+    let strikeCount = 0;
+    let schedulerState = 'idle'; // 'idle' | 'waiting' | 'running' | 'completed'
+    let scheduleStartMs = 0;
+    let intervalSec = 60;
+    let nextStrikeMs = 0;
+    let testTimer = null;
+
+    function formatHMS(ms) {
+      const d = new Date(ms);
+      const hh = String(d.getHours()).padStart(2, '0');
+      const mm = String(d.getMinutes()).padStart(2, '0');
+      const ss = String(d.getSeconds()).padStart(2, '0');
+      return `${hh}:${mm}:${ss}`;
+    }
+
+    function formatRemain(diffMs) {
+      const totalSec = Math.max(0, Math.ceil(diffMs / 1000));
+      const h = Math.floor(totalSec / 3600);
+      const m = Math.floor((totalSec % 3600) / 60);
+      const s = totalSec % 60;
+      if (h > 0) return `${h}時間${String(m).padStart(2, '0')}分${String(s).padStart(2, '0')}秒`;
+      if (m > 0) return `${m}分${String(s).padStart(2, '0')}秒`;
+      return `${s}秒`;
+    }
+
+    function setRingProgress(fraction) {
+      const clamped = Math.max(0, Math.min(1, fraction));
+      progressRing.style.strokeDashoffset = String(RING_CIRC * (1 - clamped));
+    }
+
+    function triggerBellStrike(overrideCount = null) {
+      bellSynth.strike(108, 7.5);
+      if (navigator.vibrate) {
+        try { navigator.vibrate(45); } catch (e) {}
+      }
+
+      bellSvg.classList.remove('animate-bell');
+      void bellSvg.offsetWidth;
+      bellSvg.classList.add('animate-bell');
+
+      rippleRing.classList.remove('animate-ripple');
+      void rippleRing.offsetWidth;
+      rippleRing.classList.add('animate-ripple');
+
+      if (overrideCount !== null) {
+        strikeCount = Math.min(108, overrideCount);
+      } else if (strikeCount < 108) {
+        strikeCount += 1;
+      }
+      strikeCountEl.textContent = String(strikeCount);
+
+      if (strikeCount === 107) {
+        milestoneBanner.textContent = '次の一打（108回目）が、新年を告げる最後の鐘です';
+      } else if (strikeCount >= 108) {
+        milestoneBanner.textContent = '謹賀新年 2027 — 除夜の鐘 108回 満了';
+        schedulerState = 'completed';
+        launchCelebration();
+        stopScheduler(true);
+      } else {
+        milestoneBanner.textContent = '';
+      }
+    }
+
+    function updatePrimaryBtnText() {
+      if (schedulerState === 'waiting' || schedulerState === 'running') {
+        primaryActionBtn.textContent = '自動打鐘を停止';
+        primaryActionBtn.classList.remove('from-amber-500/85', 'to-yellow-500/85', 'text-slate-950');
+        primaryActionBtn.classList.add('bg-rose-500/20', 'border-rose-400/60', 'text-rose-200');
+      } else {
+        primaryActionBtn.textContent = selectedMode === 'test' ? '今すぐ開始 (10秒間隔)' : '予約して待機';
+        primaryActionBtn.classList.add('from-amber-500/85', 'to-yellow-500/85', 'text-slate-950');
+        primaryActionBtn.classList.remove('bg-rose-500/20', 'border-rose-400/60', 'text-rose-200');
+      }
+    }
+
+    function stopScheduler(completed = false) {
+      if (testTimer) {
+        clearInterval(testTimer);
+        testTimer = null;
+      }
+      if (!completed) {
+        schedulerState = 'idle';
+        scheduleInfo.textContent = '';
+        nextStrikeLabel.textContent = 'タップして手動打鐘、または下で予約開始';
+        setRingProgress(0);
+      } else {
+        scheduleInfo.textContent = '108回の打鐘が完了しました';
+        nextStrikeLabel.textContent = '謹賀新年 2027';
+        setRingProgress(1);
+      }
+      releaseWakeLock();
+      updatePrimaryBtnText();
+    }
+
+    function startScheduledMode() {
+      bellSynth.unlock();
+      requestWakeLock();
+
+      if (selectedMode === 'test') {
+        intervalSec = 10;
+        schedulerState = 'running';
+        scheduleInfo.textContent = 'テストモード稼働中（10秒間隔）';
+        triggerBellStrike();
+        nextStrikeMs = Date.now() + 10000;
+        updatePrimaryBtnText();
+        return;
+      }
+
+      intervalSec = selectedMode === '60' ? 60 : 30;
+      // 108回目がちょうど 2027-01-01 00:00:00 になる開始時刻を逆算
+      scheduleStartMs = TARGET_2027_MS - 107 * intervalSec * 1000;
+      const now = Date.now();
+
+      if (now < scheduleStartMs) {
+        schedulerState = 'waiting';
+        scheduleInfo.textContent = `予約完了：${formatHMS(scheduleStartMs)} に第1打を自動開始`;
+        nextStrikeLabel.textContent = `開始まであと ${formatRemain(scheduleStartMs - now)}`;
+      } else if (now >= TARGET_2027_MS) {
+        schedulerState = 'completed';
+        strikeCount = 108;
+        strikeCountEl.textContent = '108';
+        launchCelebration();
+        stopScheduler(true);
+        return;
+      } else {
+        // 既に開始時刻を過ぎていた場合：現在の正しい打鐘回数に途中合流
+        const elapsedMs = now - scheduleStartMs;
+        const currentStrikeIdx = Math.floor(elapsedMs / (intervalSec * 1000)) + 1;
+        schedulerState = 'running';
+        strikeCount = Math.min(107, currentStrikeIdx);
+        strikeCountEl.textContent = String(strikeCount);
+        nextStrikeMs = scheduleStartMs + currentStrikeIdx * intervalSec * 1000;
+        scheduleInfo.textContent = `時刻連動で第${strikeCount}打から再開中（${intervalSec}秒間隔）`;
+        triggerBellStrike(strikeCount);
+      }
+      updatePrimaryBtnText();
+    }
+
+    // モード選択ピル
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (schedulerState === 'waiting' || schedulerState === 'running') {
+          stopScheduler(false);
+        }
+        selectedMode = btn.dataset.mode;
+        modeBtns.forEach((b) => {
+          b.classList.remove('border-amber-400', 'bg-amber-400/20');
+          b.classList.add('border-white/10', 'bg-night/70');
+          b.querySelector('span:first-child').classList.replace('text-amber-200', 'text-slate-200');
+          b.querySelector('span:first-child').classList.replace('font-bold', 'font-semibold');
+        });
+        btn.classList.add('border-amber-400', 'bg-amber-400/20');
+        btn.classList.remove('border-white/10', 'bg-night/70');
+        btn.querySelector('span:first-child').classList.replace('text-slate-200', 'text-amber-200');
+        btn.querySelector('span:first-child').classList.replace('font-semibold', 'font-bold');
+        updatePrimaryBtnText();
+      });
+    });
+
+    primaryActionBtn.addEventListener('click', () => {
+      if (schedulerState === 'waiting' || schedulerState === 'running') {
+        stopScheduler(false);
+      } else {
+        startScheduledMode();
+      }
+    });
+
+    bellBtn.addEventListener('click', () => {
+      triggerBellStrike();
+    });
+
+    resetBtn.addEventListener('click', () => {
+      stopScheduler(false);
+      strikeCount = 0;
+      strikeCountEl.textContent = '0';
+      milestoneBanner.textContent = '';
+      fireworksOn = false;
+      bellBtn.classList.remove('completed-glow');
+      document.getElementById('nyBanner').classList.add('hidden');
+      document.getElementById('nyBanner').classList.remove('flex');
+      document.getElementById('countdownBox').classList.remove('hidden');
+    });
+
+    // タブ復帰時に Wake Lock を再取得
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && (schedulerState === 'waiting' || schedulerState === 'running')) {
+        requestWakeLock();
+      }
+    });
+
+    // =========================================================
+    // 5. メイン時計・カウントダウン・予約監視ループ
+    // =========================================================
+    function mainTick() {
+      const now = Date.now();
+      document.getElementById('currentTimeJst').textContent = `現在時刻 (JST): ${formatHMS(now)}`;
+
+      // 2027年カウントダウン更新
+      const diff = TARGET_2027_MS - now;
+      if (diff <= 0) {
+        document.getElementById('cdHours').textContent = '00';
+        document.getElementById('cdMinutes').textContent = '00';
+        document.getElementById('cdSeconds').textContent = '00';
+        document.getElementById('cdMillis').textContent = '000';
+      } else {
+        const h = Math.floor(diff / 3600000);
+        const m = Math.floor((diff % 3600000) / 60000);
+        const s = Math.floor((diff % 60000) / 1000);
+        const ms = Math.floor(diff % 1000);
+        document.getElementById('cdHours').textContent = String(h).padStart(2, '0');
+        document.getElementById('cdMinutes').textContent = String(m).padStart(2, '0');
+        document.getElementById('cdSeconds').textContent = String(s).padStart(2, '0');
+        document.getElementById('cdMillis').textContent = String(ms).padStart(3, '0');
+      }
+
+      // 予約待機中の処理
+      if (schedulerState === 'waiting') {
+        const waitMs = scheduleStartMs - now;
+        if (waitMs <= 0) {
+          schedulerState = 'running';
+          strikeCount = 0;
+          nextStrikeMs = scheduleStartMs + intervalSec * 1000;
+          scheduleInfo.textContent = `自動打鐘中（${intervalSec}秒間隔・00:00ちょうどに満了）`;
+          triggerBellStrike(1);
+        } else {
+          nextStrikeLabel.textContent = `第1打まであと ${formatRemain(waitMs)}`;
+          const totalWait = Math.max(1, intervalSec * 1000);
+          setRingProgress((waitMs % totalWait) / totalWait);
+        }
+      } else if (schedulerState === 'running') {
+        const remainMs = nextStrikeMs - now;
+        if (remainMs <= 0) {
+          if (strikeCount >= 107) {
+            triggerBellStrike(108);
+          } else {
+            const nextNum = strikeCount + 1;
+            if (selectedMode === 'test') {
+              nextStrikeMs = now + 10000;
+            } else {
+              nextStrikeMs = scheduleStartMs + nextNum * intervalSec * 1000;
+            }
+            triggerBellStrike(nextNum);
+          }
+        } else {
+          nextStrikeLabel.textContent = `次の打鐘（第${strikeCount + 1}打）まで ${Math.ceil(remainMs / 1000)} 秒`;
+          setRingProgress(remainMs / (intervalSec * 1000));
+        }
+      }
+    }
+
+    setInterval(mainTick, 50);
+    mainTick();
+  </script>
+</body>
+</html>
